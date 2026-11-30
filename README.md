@@ -4,15 +4,21 @@
 
 # SHDialogs
 
-*Menu SkyHand dans l'écran Échap et les actions rapides, avec les dialogues de Minecraft 1.21.6+.*
+*Menu SkyHand dans l'écran Échap et les actions rapides, et dialogues à la demande (versions, champ texte, exigences d'objets).*
 
-<img src="https://img.shields.io/badge/Paper-1.21.11-f2a900?style=for-the-badge" alt="Paper 1.21.11"> <img src="https://img.shields.io/badge/Java-25-e76f00?style=for-the-badge" alt="Java 25"> <img src="https://img.shields.io/badge/SkyHand-Opale-3aa655?style=for-the-badge" alt="SkyHand Opale">
+<img src="https://img.shields.io/badge/Paper-26.3-f2a900?style=for-the-badge" alt="Paper 26.3"> <img src="https://img.shields.io/badge/Java-25-e76f00?style=for-the-badge" alt="Java 25"> <img src="https://img.shields.io/badge/SkyHand-Opale-3aa655?style=for-the-badge" alt="SkyHand Opale">
 
 </div>
 
 ---
 
 ## Présentation
+
+Menu SkyHand dans l'écran Échap et les actions rapides, et dialogues à la demande (versions, champ texte, exigences d'objets).
+
+Utilisé sur : **Opale**.
+
+## Fonctionnement
 
 **Menu SkyHand** : un dialogue `skyhand:menu` enregistré au démarrage du serveur (bootstrapper, aucun datapack) et ajouté aux tags `PAUSE_SCREEN_ADDITIONS` (bouton dans l'écran Échap) et `QUICK_ACTIONS` (touche « actions rapides » du client). Chaque bouton lance une commande **comme si le joueur la tapait** : `/is`, `/is more`, `/warp`, `/regles`, `/shop`, `/jobs`, `/hdv`, `/quest`, `/vote`, `/skyhand`. Libellés, infobulles, commandes et boutons de lien sont dans `config.yml`.
 
@@ -150,12 +156,11 @@ echange:
 
 Un `[console]` dans `refus` compte comme un `[console]` de `commande` : le dialogue ne s'ouvre que par la console ou le staff, une seule fois par ouverture. C'est vrai aussi d'un `[console]` placé dans une version.
 
-Utilisé sur : **Opale** (Purpur/DivineMC 1.21.11, Java 25).
-
 ## Dépendances
 
-- Optionnelle : `ViaVersion` (version du client, pour refuser `/shdialogs menu` aux clients trop anciens)
-- Optionnelle : `PlaceholderAPI` (placeholders `%...%` dans les textes et les conditions des dialogues)
+- Optionnelles : `ViaVersion`, `PlaceholderAPI`
+
+ViaVersion donne la version du client, pour refuser `/shdialogs menu` aux clients trop anciens. PlaceholderAPI remplace les `%...%` dans les textes et les conditions des dialogues.
 
 ## Commandes
 
@@ -177,14 +182,14 @@ La console peut utiliser `reload`, `list` et `open` avec un joueur.
 | `shdialogs.admin.reload` | `/shdialogs reload`. | `op` |
 | `shdialogs.admin.list` | `/shdialogs list`. | `op` |
 | `shdialogs.menu` | Ouvrir le menu SkyHand par commande. | `op` |
-| `shdialogs.open` | Ouvrir un dialogue pour soi-même (menus DeluxeMenus). | tous |
+| `shdialogs.open` | Ouvrir un dialogue pour soi-même (menus DeluxeMenus). | `true` |
 | `shdialogs.open.others` | Ouvrir un dialogue à un autre joueur, avec des valeurs, ou un dialogue qui a un bouton `[console]`. | `op` |
 
 Le champ `permission` d'un bouton ou d'un dialogue du `config.yml` accepte n'importe quel nœud ; vide, il est ouvert à tous.
 
 ## Configuration
 
-Fichiers par défaut repris dans le jar ; ils sont créés au premier démarrage s'ils n'existent pas. Si `messages.yml` manque alors que `config.yml` contient encore les anciennes sections `prefixe`, `couleurs` et `messages`, il est créé à partir de ces textes. Cliquez sur un fichier pour l'ouvrir :
+Fichiers par défaut, avec des valeurs d'exemple ; ils sont créés au premier démarrage s'ils n'existent pas. Si `messages.yml` manque alors que `config.yml` contient encore les anciennes sections `prefixe`, `couleurs` et `messages`, il est créé à partir de ces textes. Cliquez sur un fichier pour l'ouvrir :
 
 <pre>
 plugins/SHDialogs/
@@ -219,7 +224,7 @@ Java 25 et Maven :
 mvn clean package
 ```
 
-Le jar est généré dans `target/`. Il n'utilise que des classes présentes dans `paper-api 1.21.11` et dans `paper-api 26.3` (bytecode identique).
+Le jar est généré dans `target/`.
 
 ---
 
