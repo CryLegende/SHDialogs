@@ -7,6 +7,7 @@ import io.papermc.paper.registry.RegistryKey;
 import io.papermc.paper.registry.event.RegistryEvents;
 import io.papermc.paper.registry.keys.tags.DialogTagKeys;
 import io.papermc.paper.tag.TagEntry;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.IOException;
@@ -23,9 +24,10 @@ public final class SHDialogsBootstrap implements PluginBootstrap {
     public void bootstrap(BootstrapContext context) {
         MenuConfig menu;
         try {
-            YamlConfiguration config = ConfigFiles.load(context.getDataDirectory());
+            YamlConfiguration config = ConfigFiles.load(context.getDataDirectory(),
+                    message -> context.getLogger().info(message), message -> context.getLogger().warn(message));
             menu = MenuConfig.read(config, message -> context.getLogger().warn(message));
-        } catch (IOException | RuntimeException e) {
+        } catch (IOException | InvalidConfigurationException | RuntimeException e) {
             // un menu en échec ne doit jamais empêcher le démarrage du serveur
             context.getLogger().error("Menu SkyHand non chargé (config.yml illisible) : " + e);
             return;

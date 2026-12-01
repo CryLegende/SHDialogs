@@ -121,7 +121,14 @@ public final class SHDialogs extends JavaPlugin implements Listener {
      * Le dialogue du menu, lui, reste celui du démarrage : seules les commandes, permissions et messages changent ensuite.
      */
     private void loadConfiguration() {
-        reloadConfig();
+        FileConfiguration config;
+        try {
+            config = FichierConfig.charger(this, "config.yml", ConfigFiles.CONTENUS);
+        } catch (IOException | InvalidConfigurationException e) {
+            getLogger().severe("config.yml illisible, valeurs du jar utilisées : " + describe(e));
+            reloadConfig();
+            config = getConfig();
+        }
         YamlConfiguration messageFile;
         try {
             messageFile = MessagesFile.read(this);
@@ -134,7 +141,7 @@ public final class SHDialogs extends JavaPlugin implements Listener {
             getLogger().severe("Dialogues illisibles, fichier ignoré : " + error);
         }
         unreadableFiles = files.errors();
-        apply(getConfig(), messageFile, files.sources());
+        apply(config, messageFile, files.sources());
     }
 
     /**
@@ -144,9 +151,12 @@ public final class SHDialogs extends JavaPlugin implements Listener {
     private String reloadAll() {
         FileConfiguration candidate;
         try {
-            candidate = ConfigFiles.loadStrict(getDataFolder().toPath());
-        } catch (IOException | InvalidConfigurationException e) {
+            candidate = FichierConfig.charger(this, "config.yml", ConfigFiles.CONTENUS);
+        } catch (IOException e) {
             return "config.yml : " + describe(e);
+        } catch (InvalidConfigurationException e) {
+            // le message nomme déjà config.yml
+            return describe(e);
         }
         YamlConfiguration messageFile;
         try {

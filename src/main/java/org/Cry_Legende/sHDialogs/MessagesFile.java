@@ -28,20 +28,14 @@ final class MessagesFile {
      */
     static YamlConfiguration read(JavaPlugin plugin) throws IOException, InvalidConfigurationException {
         File file = new File(plugin.getDataFolder(), NAME);
-        boolean created = !file.exists();
-        if (created) {
+        if (!file.exists()) {
             plugin.saveResource(NAME, false);
+            YamlConfiguration created = new YamlConfiguration();
+            created.load(file);
+            migrate(plugin, created, file);
         }
-        YamlConfiguration loaded = new YamlConfiguration();
-        loaded.load(file);
-        if (created) {
-            migrate(plugin, loaded, file);
-        }
-        YamlConfiguration defaults = jarDefaults(plugin);
-        if (defaults != null) {
-            loaded.setDefaults(defaults);
-        }
-        return loaded;
+        // textes nouveaux du jar ajoutés au fichier du serveur ; le jar reste la valeur par défaut
+        return FichierConfig.charger(plugin, NAME);
     }
 
     /**
