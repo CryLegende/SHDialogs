@@ -2,11 +2,13 @@ package org.Cry_Legende.sHDialogs;
 
 import org.bukkit.configuration.ConfigurationSection;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
@@ -35,9 +37,14 @@ record DialogueConfig(String id, String version, List<String> title, List<String
     static final int MAX_INPUT_LENGTH = 256;
 
     /**
-     * Le champ de saisie du dialogue : libellé, texte de départ et nombre de caractères au plus.
+     * Le champ de saisie du dialogue : libellé, texte de départ et nombre de caractères au plus. {@code number} est null pour un
+     * champ texte, et donne les règles d'un champ « nombre ».
      */
-    record Field(String label, String initial, int maxLength) {
+    record Field(String label, String initial, int maxLength, NumberRule number) {
+
+        boolean isNumber() {
+            return number != null;
+        }
     }
 
     /**
@@ -129,9 +136,12 @@ record DialogueConfig(String id, String version, List<String> title, List<String
         }
         Field field = null;
         if (d.isConfigurationSection("champ")) {
-            field = readField(d.getConfigurationSection("champ"));
+            field = readField(d.getConfigurationSection("champ"), problem -> warn.accept("Dialogue « " + id + " » ignoré : " + problem));
+            if (field == null) {
+                return null;
+            }
         } else if (d.isSet("champ") && !Boolean.FALSE.equals(d.get("champ"))) {
-            warn.accept("Dialogue « " + id + " » ignoré : champ doit être une section (libelle, defaut, longueur-max).");
+            warn.accept("Dialogue « " + id + " » ignoré : champ doit être une section (type, libelle, defaut, longueur-max...).");
             return null;
         }
         DialogueConfig base = new DialogueConfig(id, "", title, d.getStringList("texte"),
@@ -157,11 +167,69 @@ record DialogueConfig(String id, String version, List<String> title, List<String
     }
 
     /**
-     * Le champ de saisie décrit par la section champ (libelle, defaut, longueur-max).
+     * Le champ de saisie décrit par la section champ : type, libelle, defaut, longueur-max, et pour le type nombre mots-tout,
+     * valeur-tout, min et max. Null, après avoir donné la raison à {@code problem}, si la section est invalide.
      */
-    private static Field readField(ConfigurationSection c) {
+    private static Field readField(ConfigurationSection c, Consumer<String> problem) {
+        String type = c.getString("type", "texte").trim().toLowerCase(Locale.ROOT);
+        NumberRule number = null;
+        if (type.equals("nombre")) {
+            number = readNumberRule(c, problem);
+            if (number == null) {
+                return null;
+            }
+        } else if (!type.equals("texte")) {
+            problem.accept("champ.type « " + type + " » inconnu (texte ou nombre).");
+            return null;
+        } else if (c.isSet("mots-tout") || c.isSet("valeur-tout") || c.isSet("min") || c.isSet("max")) {
+            problem.accept("champ : mots-tout, valeur-tout, min et max ne servent qu'avec type: nombre.");
+            return null;
+        }
         return new Field(c.getString("libelle", ""), c.getString("defaut", ""),
-                MenuConfig.clamp(c.getInt("longueur-max", DEFAULT_INPUT_LENGTH), 1, MAX_INPUT_LENGTH));
+                MenuConfig.clamp(c.getInt("longueur-max", DEFAULT_INPUT_LENGTH), 1, MAX_INPUT_LENGTH), number);
+    }
+
+    /**
+     * Les règles d'un champ « nombre » : mots-tout (liste) et valeur-tout vont ensemble, min et max sont des nombres positifs
+     * écrits comme un joueur les écrirait (« 1000 », « 1,5M »). Null, après l'avoir signalé, si elles sont invalides.
+     */
+    private static NumberRule readNumberRule(ConfigurationSection c, Consumer<String> problem) {
+        List<String> words = Texts.lineList(c, "mots-tout", List.of());
+        String allValue = c.getString("valeur-tout", "").trim();
+        if (!words.isEmpty() && allValue.isEmpty()) {
+            problem.accept("champ : mots-tout demande valeur-tout (ce que {saisie} vaut pour ces mots).");
+            return null;
+        }
+        if (words.isEmpty() && !allValue.isEmpty()) {
+            problem.accept("champ : valeur-tout demande mots-tout (les mots que le joueur écrit pour « tout »).");
+            return null;
+        }
+        BigDecimal min = null;
+        BigDecimal max = null;
+        for (String key : new String[]{"min", "max"}) {
+            if (!c.isSet(key)) {
+                continue;
+            }
+            BigDecimal value = Montants.lire(c.getString(key), null);
+            if (value == null) {
+                problem.accept("champ." + key + " « " + c.getString(key) + " » n'est pas un nombre positif.");
+                return null;
+            }
+            if (key.equals("min")) {
+                min = value;
+            } else {
+                max = value;
+            }
+        }
+        if (min != null && max != null && min.compareTo(max) > 0) {
+            problem.accept("champ : min est plus grand que max.");
+            return null;
+        }
+        if (max != null && max.compareTo(NumberRule.CEILING) > 0) {
+            problem.accept("champ.max dépasse " + Montants.afficher(NumberRule.CEILING) + ".");
+            return null;
+        }
+        return new NumberRule(words, allValue, min, max);
     }
 
     /**
@@ -200,7 +268,10 @@ record DialogueConfig(String id, String version, List<String> title, List<String
         Field field = base.field();
         if (v.isSet("champ")) {
             if (v.isConfigurationSection("champ")) {
-                field = readField(v.getConfigurationSection("champ"));
+                field = readField(v.getConfigurationSection("champ"), warn);
+                if (field == null) {
+                    return null;
+                }
             } else if (Boolean.FALSE.equals(v.get("champ"))) {
                 field = null;
             } else {
@@ -340,7 +411,7 @@ record DialogueConfig(String id, String version, List<String> title, List<String
                     b.url(), b.permission(), b.close(), b.requirement()));
         }
         Field renderedField = field == null ? null
-                : new Field(transform.apply(field.label()), transform.apply(field.initial()), field.maxLength());
+                : new Field(transform.apply(field.label()), transform.apply(field.initial()), field.maxLength(), field.number());
         return new DialogueConfig(id, version, apply(title, transform), apply(text, transform), columns, buttonWidth,
                 transform.apply(closeLabel), permission, waitMenu, List.copyOf(renderedButtons), renderedField, List.of());
     }

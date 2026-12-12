@@ -32,8 +32,18 @@ final class DialogueDialog {
     }
 
     static Dialog create(DialogueConfig dialogue) {
+        return create(dialogue, null);
+    }
+
+    /**
+     * @param notice ligne montrée sous le titre (le refus d'un nombre mal écrit, quand le dialogue se rouvre), null sans
+     */
+    static Dialog create(DialogueConfig dialogue, Component notice) {
         List<DialogBody> body = new ArrayList<>();
         body.add(DialogBody.plainMessage(Texts.lines(dialogue.title()), BODY_WIDTH));
+        if (notice != null) {
+            body.add(DialogBody.plainMessage(notice, BODY_WIDTH));
+        }
         if (!dialogue.text().isEmpty()) {
             body.add(DialogBody.plainMessage(Texts.lines(dialogue.text()), BODY_WIDTH));
         }

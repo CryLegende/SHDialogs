@@ -181,11 +181,23 @@ menu:
 # toutes les conditions sont vraies est montrée, sinon le dialogue lui-même. Au clic, le bouton est cherché dans la version
 # montrée à ce joueur.
 #
-# champ : ajoute un champ où le joueur tape un texte. Clés : libelle (texte au-dessus du champ), defaut (texte de départ, vide
-# par défaut), longueur-max (nombre de caractères au plus, 32 par défaut). Les commandes, messages et conditions des boutons
-# peuvent contenir {saisie} : le texte tapé, nettoyé. On ne garde que les lettres (accents compris), les chiffres, les espaces,
-# les apostrophes et les traits d'union ; les espaces multiples sont réduits à un et le texte est coupé à longueur-max.
-# Rien d'autre n'entre dans une commande. Sans champ, {saisie} est vide. Ne placez jamais {saisie} en début de commande.
+# champ : ajoute un champ où le joueur tape un texte. Clés : type (texte par défaut, ou nombre, voir plus bas), libelle (texte
+# au-dessus du champ), defaut (texte de départ, vide par défaut), longueur-max (nombre de caractères au plus, 32 par défaut).
+# Les commandes, messages et conditions des boutons peuvent contenir {saisie} : le texte tapé, nettoyé. On ne garde que les
+# lettres (accents compris), les chiffres, les espaces, les apostrophes et les traits d'union ; les espaces multiples sont
+# réduits à un et le texte est coupé à longueur-max. Rien d'autre n'entre dans une commande. Sans champ, {saisie} est vide.
+# Ne placez jamais {saisie} en début de commande.
+#
+# champ de type nombre : {saisie} est le nombre tapé, sans séparateur, prêt pour une commande (« 50000 », « 1500000.5 »). Le
+# joueur peut écrire « 50000 », « 50 000 », « 50.000.000 », « 1,5M », « 50k » ou « 2md » (k : mille, M : million, md :
+# milliard) ; le nombre est positif, avec 2 décimales au plus (le reste est coupé). Clés propres au type nombre :
+#   mots-tout    liste de mots qui valent « tout » (tout, all, max), sans tenir compte de la casse ni des accents ;
+#   valeur-tout  ce que {saisie} vaut quand le joueur écrit l'un de ces mots (all) ; mots-tout et valeur-tout vont ensemble ;
+#   min, max     plus petit et plus grand nombre permis, écrits comme un joueur les écrirait (1000, 1,5M) ; sans max, le plus
+#                grand nombre lu est 1 000 000 000 000 000.
+# Un nombre qui ne se lit pas, ou hors de min et max, ne lance rien : le joueur lit un message (messages.yml, erreur.nombre-*)
+# dans le chat et en tête du dialogue, qui se rouvre avec les mêmes valeurs. Le nombre n'est lu que pour un bouton dont une
+# commande, un message ou une condition contient {saisie} ; les autres boutons (Retour...) fonctionnent champ vide.
 #
 # exige : un bouton peut demander des objets et des conditions avant de lancer sa commande. Clés :
 #   objets   liste de « MATERIAL:quantité » ou « #tag_minecraft:quantité » (« #minecraft:logs:4 »). Seuls comptent les objets

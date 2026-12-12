@@ -60,6 +60,21 @@ record MenuConfig(boolean enabled, boolean pauseScreen, boolean quickActions, Li
         }
 
         /**
+         * Une commande, un message, une condition ou une ligne de refus du bouton contient {saisie} : le bouton a besoin du
+         * texte tapé dans le champ du dialogue.
+         */
+        boolean usesInput() {
+            if (actions.stream().anyMatch(action -> Texts.hasInput(action.text()))) {
+                return true;
+            }
+            if (requirement == null) {
+                return false;
+            }
+            return requirement.refusal().stream().anyMatch(action -> Texts.hasInput(action.text()))
+                    || requirement.conditions().stream().anyMatch(c -> Texts.hasInput(c.left()) || Texts.hasInput(c.right()));
+        }
+
+        /**
          * Clé envoyée par le client au clic (boutons de commande seulement) : menu/&lt;id&gt; pour le menu SkyHand.
          */
         Key clickKey() {

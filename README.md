@@ -4,7 +4,7 @@
 
 # SHDialogs
 
-*Menu SkyHand dans l'écran Échap et les actions rapides, et dialogues à la demande (versions, champ texte, exigences d'objets).*
+*Menu SkyHand dans l'écran Échap et les actions rapides, et dialogues à la demande (versions, champs texte et nombre, exigences d'objets).*
 
 <img src="https://img.shields.io/badge/Paper-26.3-f2a900?style=for-the-badge" alt="Paper 26.3"> <img src="https://img.shields.io/badge/Java-25-e76f00?style=for-the-badge" alt="Java 25"> <img src="https://img.shields.io/badge/SkyHand-Opale-3aa655?style=for-the-badge" alt="SkyHand Opale">
 
@@ -14,7 +14,7 @@
 
 ## Présentation
 
-Menu SkyHand dans l'écran Échap et les actions rapides, et dialogues à la demande (versions, champ texte, exigences d'objets).
+Menu SkyHand dans l'écran Échap et les actions rapides, et dialogues à la demande (versions, champs texte et nombre, exigences d'objets).
 
 Utilisé sur : **Opale**.
 
@@ -61,7 +61,7 @@ Les fichiers sont lus après `config.yml`, par ordre alphabétique de chemin. Un
 
 ### Placeholders PlaceholderAPI
 
-Avec PlaceholderAPI (dépendance facultative), les `%...%` du `titre`, du `texte`, des `libelle`, des `infobulle`, du `bouton-fermer`, du champ texte (`libelle` et `defaut`) et des valeurs des conditions sont remplacés pour le joueur qui reçoit le dialogue, à l'ouverture. `{1}`, `{2}` et `{joueur}` sont remplacés d'abord. Sans PlaceholderAPI les textes restent tels quels. Les commandes des boutons ne reçoivent pas de placeholders, elles utilisent `{joueur}`.
+Avec PlaceholderAPI (dépendance facultative), les `%...%` du `titre`, du `texte`, des `libelle`, des `infobulle`, du `bouton-fermer`, du champ (`libelle` et `defaut`) et des valeurs des conditions sont remplacés pour le joueur qui reçoit le dialogue, à l'ouverture. `{1}`, `{2}` et `{joueur}` sont remplacés d'abord. Sans PlaceholderAPI les textes restent tels quels. Les commandes des boutons ne reçoivent pas de placeholders, elles utilisent `{joueur}`.
 
 ### Conditions
 
@@ -103,7 +103,7 @@ grade:
 
 ### Champ texte
 
-La clé `champ` ajoute un champ où le joueur tape un texte (champ de saisie des dialogues de Minecraft). Elle accepte `libelle` (le texte au-dessus du champ), `defaut` (le texte de départ, vide par défaut) et `longueur-max` (nombre de caractères au plus, 32 par défaut).
+La clé `champ` ajoute un champ où le joueur tape un texte (champ de saisie des dialogues de Minecraft). Elle accepte `type` (`texte` par défaut, ou `nombre`, voir plus bas), `libelle` (le texte au-dessus du champ), `defaut` (le texte de départ, vide par défaut) et `longueur-max` (nombre de caractères au plus, 32 par défaut).
 
 Le texte tapé arrive avec le clic du bouton. Les commandes, les messages et les conditions des boutons peuvent l'utiliser avec `{saisie}`, après un nettoyage fait côté serveur : on ne garde que les lettres (accents compris), les chiffres, les espaces, les apostrophes et les traits d'union, les espaces multiples sont réduits à un et le texte est coupé à `longueur-max`. Rien d'autre n'entre jamais dans une commande, `abc; op x` devient `abc op x` et `§c` devient `c`. Sans champ, `{saisie}` est vide. `{saisie}` ne se place jamais en début de commande.
 
@@ -120,6 +120,42 @@ runes:
       libelle: '&a&lValider'
       commande:
         - '[console] say {joueur} propose {saisie}'
+```
+
+### Champ nombre
+
+`type: nombre` dans la clé `champ` fait du champ un champ de montant : `{saisie}` est le nombre tapé, lu comme un joueur l'écrit et rendu sans séparateur, prêt pour une commande. Le joueur peut écrire `50000`, `50 000`, `50.000.000`, `1,5M`, `1.5m`, `50k` ou `2md` (`k` : mille, `M` : million, `md` : milliard), avec des espaces autour. Un seul séparateur suivi de 3 chiffres sépare des milliers (`7.500`), sinon c'est la virgule des décimales (`7,5`). Le nombre est positif, avec 2 décimales au plus (le reste est coupé) ; `{saisie}` vaut un entier s'il est rond (`1500000`), sinon un nombre avec un point (`12.5`). Rien d'autre que des chiffres et un point n'entre dans une commande.
+
+| Clé | Rôle |
+|---|---|
+| `mots-tout` | liste de mots qui valent « tout » (`tout`, `all`, `max`), sans tenir compte de la casse ni des accents |
+| `valeur-tout` | ce que `{saisie}` vaut quand le joueur écrit l'un de ces mots (`all`) ; `mots-tout` et `valeur-tout` vont ensemble |
+| `min`, `max` | le plus petit et le plus grand nombre permis, écrits comme un joueur les écrirait (`1000`, `1,5M`) ; sans `max`, le plus grand nombre lu est 1 000 000 000 000 000 |
+
+Un champ vide, un nombre qui ne se lit pas (`abc`, `-5`, `0`, `6e6`) ou hors de `min` et `max` ne lance rien : le joueur lit un message qui nomme ce qu'il a écrit (`erreur.nombre-vide`, `nombre-invalide`, `nombre-trop-petit` et `nombre-trop-grand` de `messages.yml`), dans le chat et en tête du dialogue, qui se rouvre avec les mêmes valeurs. Le nombre n'est lu que pour un bouton dont une commande, un message ou une condition contient `{saisie}` : un bouton « Retour » fonctionne champ vide.
+
+```yaml
+depot:
+  titre:
+    - '&7&l« &e&lSkyHand &8&l»'
+    - '&fCombien ?'
+  champ:
+    type: nombre
+    libelle: '&7Montant'
+    mots-tout:
+      - tout
+      - max
+    valeur-tout: all
+    min: 100
+  bouton-fermer: ''
+  boutons:
+    valider:
+      libelle: '&a&lValider'
+      commande:
+        - '[message] &7Vous avez écrit &a{saisie}&7.'
+    annuler:
+      libelle: '&fAnnuler'
+      fermer: true
 ```
 
 ### Exigences d'un bouton
@@ -205,7 +241,7 @@ plugins/SHDialogs/
 │   │       └── discord, site, voter, boutique-web    liens web (bouton « url »)
 │   └── dialogues                dialogues à la demande (rechargés par /shdialogs reload)
 │       ├── titre, texte, boutons, colonnes, largeur-bouton, bouton-fermer, permission, attendre-menu, actif
-│       ├── champ                libelle, defaut, longueur-max (champ texte, {saisie})
+│       ├── champ                type (texte, nombre), libelle, defaut, longueur-max ; pour nombre : mots-tout, valeur-tout, min, max ({saisie})
 │       ├── versions             un bloc par version : si, puis titre, texte, boutons, bouton-fermer, colonnes, largeur-bouton, champ
 │       ├── boutons.*.exige      objets, si, refus (objets à retirer, conditions, lignes de refus)
 │       ├── nouveau-compagnon, nouvelle-particule, nouveau-titre    cosmétiques gagnés dans une box (valeurs {1} {2}, [console])

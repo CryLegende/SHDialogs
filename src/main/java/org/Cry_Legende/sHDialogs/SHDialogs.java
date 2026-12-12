@@ -11,6 +11,7 @@ import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
 import io.papermc.paper.registry.keys.tags.DialogTagKeys;
 import net.kyori.adventure.key.Key;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Registry;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.ConfigurationSection;
@@ -554,7 +555,8 @@ public final class SHDialogs extends JavaPlugin implements Listener {
     /**
      * Clic sur un bouton de commande d'un dialogue de la section « dialogues » : mêmes contrôles que le menu, avec en plus la
      * permission du dialogue. Le bouton est cherché dans la version que le serveur a montrée à ce joueur, et {saisie} est le
-     * texte du champ, nettoyé d'après le champ de cette version. S'exécute sur le scheduler du joueur.
+     * texte du champ, nettoyé d'après le champ de cette version (un champ nombre : le nombre lu, ou le dialogue se rouvre avec
+     * la raison du refus). S'exécute sur le scheduler du joueur.
      */
     private void onDialogueClick(Player player, String dialogueId, String buttonId, String typed) {
         if (throttled(player)) {
@@ -580,9 +582,52 @@ public final class SHDialogs extends JavaPlugin implements Listener {
             values = opening.values();
             shown = dialogue.variant(opening.version());
         }
+        MenuConfig.Button button = shown == null ? null : shown.button(buttonId);
+        DialogueConfig.Field field = shown == null ? null : shown.field();
+        String input = "";
+        if (field != null && field.isNumber()) {
+            // champ nombre : seul un bouton qui utilise {saisie} exige un nombre lisible (un bouton « Retour » n'en a pas besoin)
+            if (button != null && button.usesInput()) {
+                // le client limite déjà la longueur du champ : un texte plus long ne vient pas du jeu, il ne se lit pas
+                boolean tooLong = typed != null && typed.codePointCount(0, typed.length()) > field.maxLength();
+                NumberRule.Reading reading = tooLong ? NumberRule.Reading.refused(NumberRule.Problem.INVALID) : field.number().read(typed);
+                if (reading.problem() != null) {
+                    rejectNumber(player, dialogue, values, field, typed, reading.problem());
+                    return;
+                }
+                input = reading.value();
+            }
+        } else if (field != null) {
+            input = Texts.sanitizeInput(typed, field.maxLength());
+        }
         Map<String, String> all = new HashMap<>(values);
-        all.put("saisie", shown == null || shown.field() == null ? "" : Texts.sanitizeInput(typed, shown.field().maxLength()));
-        runButton(player, buttonId, shown == null ? null : shown.button(buttonId), Map.copyOf(all));
+        all.put("saisie", input);
+        runButton(player, buttonId, button, Map.copyOf(all));
+    }
+
+    /**
+     * Le nombre tapé ne se lit pas ou sort des limites : le joueur le lit dans le chat et en tête du dialogue, qui se rouvre
+     * avec les mêmes valeurs pour qu'il le retape. Aucune commande n'est lancée.
+     */
+    private void rejectNumber(Player player, DialogueConfig dialogue, Map<String, String> values, DialogueConfig.Field field,
+                              String typed, NumberRule.Problem problem) {
+        NumberRule rule = field.number();
+        String written = Texts.displayInput(typed, 40);
+        Component notice = switch (problem) {
+            case EMPTY -> messages.get(Messages.Type.ERREUR, "nombre-vide");
+            case INVALID -> messages.get(Messages.Type.ERREUR, "nombre-invalide", "saisie", written);
+            case TOO_SMALL -> messages.get(Messages.Type.ERREUR, "nombre-trop-petit", "saisie", written,
+                    "min", Montants.afficher(rule.min()));
+            case TOO_BIG -> messages.get(Messages.Type.ERREUR, "nombre-trop-grand", "saisie", written,
+                    "max", Montants.afficher(rule.limit()));
+        };
+        player.sendMessage(notice);
+        try {
+            show(player, new Request(dialogue, values), notice);
+        } catch (RuntimeException e) {
+            getLogger().warning("Dialogue « " + dialogue.id() + " » non rouvert pour " + player.getName() + " : " + e);
+            messages.send(player, Messages.Type.ERREUR, "erreur-interne");
+        }
     }
 
     /**
@@ -812,12 +857,20 @@ public final class SHDialogs extends JavaPlugin implements Listener {
      * Le serveur retient la version montrée : au clic, le bouton est cherché dans celle-là.
      */
     private void show(Player player, Request request) {
+        show(player, request, null);
+    }
+
+    /**
+     * @param notice ligne montrée sous le titre (le refus d'un nombre mal écrit), null sans : le dialogue est alors construit
+     *               à l'ouverture, même s'il ne change pas d'un joueur à l'autre
+     */
+    private void show(Player player, Request request, Component notice) {
         DialogueConfig base = request.dialogue();
         UnaryOperator<String> resolve = resolver(player, request.values());
         DialogueConfig chosen = base.select(resolve);
         Dialog dialog;
-        if (base.dynamic()) {
-            dialog = DialogueDialog.create(chosen.rendered(resolve));
+        if (base.dynamic() || notice != null) {
+            dialog = DialogueDialog.create(chosen.rendered(resolve), notice);
         } else {
             dialog = dialogs.get(base.id());
             if (dialog == null) {

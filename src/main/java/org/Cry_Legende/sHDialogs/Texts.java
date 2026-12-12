@@ -185,6 +185,49 @@ final class Texts {
     }
 
     /**
+     * Texte tapé par le joueur, prêt à être cité dans un message : sans codes de couleur (& et §), sans caractères de contrôle,
+     * espaces multiples réduits à un, coupé à {@code maxLength} caractères (suivi de « … » s'il était plus long). Contrairement à
+     * {@link #sanitizeInput}, les points, virgules et autres signes restent : on montre au joueur ce qu'il a écrit.
+     */
+    static String displayInput(String raw, int maxLength) {
+        if (raw == null || raw.isEmpty() || maxLength < 1) {
+            return "";
+        }
+        StringBuilder kept = new StringBuilder();
+        boolean lastSpace = false;
+        for (int i = 0; i < raw.length(); ) {
+            int cp = raw.codePointAt(i);
+            i += Character.charCount(cp);
+            int type = Character.getType(cp);
+            if (cp == '&' || cp == '§' || Character.isISOControl(cp) || type == Character.FORMAT || type == Character.SURROGATE
+                    || type == Character.UNASSIGNED || type == Character.PRIVATE_USE) {
+                continue;
+            }
+            if (Character.isWhitespace(cp) || type == Character.SPACE_SEPARATOR) {
+                if (!lastSpace) {
+                    kept.append(' ');
+                    lastSpace = true;
+                }
+            } else {
+                kept.appendCodePoint(cp);
+                lastSpace = false;
+            }
+        }
+        String result = kept.toString().trim();
+        if (result.codePointCount(0, result.length()) > maxLength) {
+            return result.substring(0, result.offsetByCodePoints(0, maxLength)) + "…";
+        }
+        return result;
+    }
+
+    /**
+     * Vrai si ce texte contient {saisie}.
+     */
+    static boolean hasInput(String text) {
+        return text != null && text.contains("{saisie}");
+    }
+
+    /**
      * Variables données par paires nom, valeur.
      */
     static Map<String, String> vars(String... pairs) {

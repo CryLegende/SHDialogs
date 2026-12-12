@@ -43,6 +43,13 @@ erreur:
   list-fichier-illisible: '&c{fichier} &7est illisible et ignoré (&c{cause}&7).'
   # Bouton dont l'exigence n'est pas remplie et qui n'a pas de lignes refus
   exigence-refusee: 'Vous n''avez pas ce qu''il faut pour faire cela.'
+  # Champ « nombre » d'un dialogue : le dialogue se rouvre avec ce message en tête. {saisie} : ce que le joueur a écrit
+  nombre-vide: 'Vous n''avez rien écrit : indiquez un nombre, par exemple &e50000&7, &e1,5M &7ou &e50k&7.'
+  nombre-invalide: '&c{saisie} &7ne se lit pas comme un nombre : écrivez par exemple &e50000&7, &e50 000&7, &e1,5M &7ou &e50k&7.'
+  # {saisie} et {min} (le plus petit nombre permis)
+  nombre-trop-petit: '&c{saisie} &7est trop petit : le minimum est &e{min}&7.'
+  # {saisie} et {max} (le plus grand nombre permis)
+  nombre-trop-grand: '&c{saisie} &7est trop grand : le maximum est &e{max}&7.'
 
 succes:
   recharge: 'Configuration &arechargée&7.'
